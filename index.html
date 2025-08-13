@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Arts Fest Results</title>
+<style>
+    body { font-family: Arial, sans-serif; background: #111; color: white; text-align: center; }
+    select { padding: 10px; font-size: 16px; margin: 10px; }
+    table { margin: auto; border-collapse: collapse; width: 90%; }
+    th, td { border: 1px solid #555; padding: 8px; }
+    .blink { animation: blink 1s infinite; color: yellow; font-weight: bold; }
+    @keyframes blink { 50% { opacity: 0; } }
+</style>
+</head>
+<body>
+
+<h1>Arts Fest Results</h1>
+
+<select id="categorySelect">
+    <option value="">Select Category</option>
+</select>
+
+<select id="itemSelect">
+    <option value="">Select Item</option>
+</select>
+
+<table id="resultsTable">
+    <thead>
+        <tr>
+            <th>Name/Chest No.</th>
+            <th>Area</th>
+            <th>Position</th>
+            <th>Grade</th>
+            <th>Points</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<script>
+const SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTa4fbnqmrg858Ozt6I6LJRDBJtdg2AzlgW18PIpT_NsUeI113VffRw56x4uZW6jc43nKRIREUoxQ90/pub?output=csv";
+
+let data = [];
+
+// Fetch CSV
+fetch(SHEET_URL)
+    .then(res => res.text())
+    .then(text => {
+        data = parseCSV(text);
+        populateCategories();
+    });
+
+function parseCSV(text) {
+    return text.trim().split("\n").slice(1).map(row => {
+        const [category, item, name, area, position, grade, points] = row.split(",");
+        return { category, item, name, area, position, grade, points };
+    });
+}
+
+function populateCategories() {
+    const categorySelect = document.getElementById("categorySelect");
+    const categories = [...new Set(data.map(r => r.category))];
+    categories.forEach(cat => {
+        const option = document.createElement("option");
+        option.value = cat;
+        option.textContent = cat;
+        categorySelect.appendChild(option);
+    });
+}
+
+document.getElementById("categorySelect").addEventListener("change", () => {
+    const selectedCat = document.getElementById("categorySelect").value;
+    const itemSelect = document.getElementById("itemSelect");
+    itemSelect.innerHTML = "<option value=''>Select Item</option>";
+    if (selectedCat) {
+        const items = [...new Set(data.filter(r => r.category === selectedCat).map(r => r.item))];
+        items.forEach(it => {
+            const option = document.createElement("option");
+            option.value = it;
+            option.textContent = it;
+            itemSelect.appendChild(option);
+        });
+    }
+});
+
+document.getElementById("itemSelect").addEventListener("change", () => {
+    const selectedCat = document.getElementById("categorySelect").value;
+    const selectedItem = document.getElementById("itemSelect").value;
+    const tbody = document.querySelector("#resultsTable tbody");
+    tbody.innerHTML = "";
+
+    if (selectedCat && selectedItem) {
+        let filtered = data.filter(r => r.category === selectedCat && r.item === selectedItem);
+        filtered.sort((a, b) => Number(a.position) - Number(b.position));
+
+        if (filtered.length === 0 || filtered.every(r => !r.name)) {
+            let tr = document.createElement("tr");
+            let td = document.createElement("td");
+            td.colSpan = 5;
+            td.className = "blink";
+            td.textContent = "Coming Soon";
+            tr.appendChild(td);
+            tbody.appendChild(tr);
+        } else {
+            filtered.forEach(r => {
+                let tr = document.createElement("tr");
+                tr.innerHTML = `<td>${r.name}</td><td>${r.area}</td><td>${r.position}</td><td>${r.grade}</td><td>${r.points}</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+    }
+});
+</script>
+
+</body>
+</html>
